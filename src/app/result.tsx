@@ -1,92 +1,107 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
-  View,
-  Text,
+  Animated,
   Image,
-  TouchableOpacity,
-  StyleSheet,
   ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { router } from "expo-router";
 
+import { AppButton } from "../components/AppButton";
+import { ConfidenceBar } from "../components/ConfidenceBar";
+import { InfoCard } from "../components/InfoCard";
+import { TopKList } from "../components/TopKList";
+import { WarningCard } from "../components/WarningCard";
+import { COLORS } from "../constants/dermalens";
 import { getLatestPrediction } from "../services/predictionStore";
 
 export default function ResultScreen() {
   const stored = getLatestPrediction();
+  const [entrance] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    Animated.timing(entrance, {
+      toValue: 1,
+      duration: 480,
+      useNativeDriver: true,
+    }).start();
+  }, [entrance]);
 
   if (!stored) {
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.errorTitle}>Aucun résultat disponible</Text>
-
-        <TouchableOpacity
-          style={styles.button}
+        <Text style={styles.emptyTitle}>No skin insight available yet</Text>
+        <AppButton
+          title="Start Skin Scan"
           onPress={() => router.push("/image-input" as any)}
-        >
-          <Text style={styles.buttonText}>Analyser une image</Text>
-        </TouchableOpacity>
+        />
       </View>
     );
   }
 
   const { imageUri, prediction } = stored;
+  const cardAnimation = {
+    opacity: entrance,
+    transform: [
+      {
+        translateY: entrance.interpolate({
+          inputRange: [0, 1],
+          outputRange: [14, 0],
+        }),
+      },
+    ],
+  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.pageTitle}>Résultat de l'analyse</Text>
+      <Text style={styles.pageTitle}>Your skin insight</Text>
 
-      <Text style={styles.sectionTitle}>Image originale</Text>
-      <Image source={{ uri: imageUri }} style={styles.image} />
+      <Animated.View style={cardAnimation}>
+        <InfoCard style={styles.imageCard}>
+          <Text style={styles.sectionTitle}>Selected image</Text>
+          <Image source={{ uri: imageUri }} style={styles.image} />
+        </InfoCard>
+      </Animated.View>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Classe prédite</Text>
-        <Text style={styles.prediction}>{prediction.topClass}</Text>
-
-        <Text style={styles.confidence}>
-          Confiance : {(prediction.confidence * 100).toFixed(2)}%
-        </Text>
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.label}>Top 3 prédictions</Text>
-
-        {prediction.topK.map((item, index) => (
-          <View key={`${item.className}-${index}`} style={styles.row}>
-            <Text style={styles.rowText}>
-              {index + 1}. {item.className}
-            </Text>
-            <Text style={styles.rowScore}>
-              {(item.confidence * 100).toFixed(2)}%
-            </Text>
+      <Animated.View style={cardAnimation}>
+        <InfoCard>
+          <Text style={styles.label}>Possible match</Text>
+          <Text style={styles.prediction}>{prediction.topClass}</Text>
+          <View style={styles.confidenceBlock}>
+            <ConfidenceBar value={prediction.confidence} />
           </View>
-        ))}
+        </InfoCard>
+      </Animated.View>
+
+      <InfoCard>
+        <Text style={styles.sectionTitle}>Top 3 possible matches</Text>
+        <TopKList items={prediction.topK} />
+      </InfoCard>
+
+      <InfoCard style={styles.imageCard}>
+        <Text style={styles.sectionTitle}>Focused highlight</Text>
+        <Image source={{ uri: prediction.heatmapDataUri }} style={styles.heatmap} />
+        <Text style={styles.explanation}>
+          The highlighted area shows the part of the image that influenced the
+          visual insight most.
+        </Text>
+      </InfoCard>
+
+      <WarningCard text={prediction.warning} />
+
+      <View style={styles.buttons}>
+        <AppButton
+          title="Ask Skin Assistant"
+          onPress={() => router.push("/assistant" as any)}
+        />
+        <AppButton
+          title="Scan another image"
+          variant="secondary"
+          onPress={() => router.push("/image-input" as any)}
+        />
       </View>
-
-      <Text style={styles.sectionTitle}>Carte Grad-CAM</Text>
-      <Image
-        source={{ uri: prediction.heatmapDataUri }}
-        style={styles.heatmap}
-      />
-
-      <View style={styles.warningBox}>
-        <Text style={styles.warningTitle}>Avertissement</Text>
-        <Text style={styles.warningText}>{prediction.warning}</Text>
-      </View>
-
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() =>
-          router.push({
-            pathname: "/explanation" as any,
-            params: {
-              predictedClass: prediction.topClass,
-              confidence: prediction.confidence.toString(),
-            },
-          })
-        }
-      >
-        <Text style={styles.buttonText}>Voir explication générale</Text>
-      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -94,109 +109,77 @@ export default function ResultScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F4F7FA",
+    backgroundColor: COLORS.page,
   },
   content: {
     padding: 20,
+    gap: 16,
   },
   emptyContainer: {
     flex: 1,
-    padding: 20,
+    padding: 24,
     justifyContent: "center",
-    backgroundColor: "#F4F7FA",
+    gap: 16,
+    backgroundColor: COLORS.page,
+  },
+  emptyTitle: {
+    color: COLORS.deepNavy,
+    fontSize: 24,
+    lineHeight: 31,
+    fontWeight: "900",
   },
   pageTitle: {
-    fontSize: 26,
+    color: COLORS.deepNavy,
+    fontSize: 30,
     fontWeight: "900",
-    color: "#071A2B",
-    marginBottom: 16,
+  },
+  imageCard: {
+    padding: 12,
   },
   sectionTitle: {
+    color: COLORS.deepNavy,
     fontSize: 17,
-    fontWeight: "800",
-    color: "#071A2B",
-    marginBottom: 8,
+    fontWeight: "900",
+    marginBottom: 12,
   },
   image: {
     width: "100%",
-    height: 240,
+    aspectRatio: 1,
+    borderRadius: 8,
     resizeMode: "cover",
-    marginBottom: 16,
     backgroundColor: "#D5DFEA",
   },
   heatmap: {
     width: "100%",
-    height: 280,
+    aspectRatio: 1,
+    borderRadius: 8,
     resizeMode: "contain",
-    marginBottom: 16,
-    backgroundColor: "#111827",
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    padding: 16,
-    marginBottom: 14,
-    borderLeftWidth: 4,
-    borderLeftColor: "#1261A0",
+    backgroundColor: COLORS.softSky,
   },
   label: {
-    color: "#64748B",
-    fontWeight: "700",
+    color: COLORS.muted,
+    fontSize: 13,
+    fontWeight: "900",
     marginBottom: 6,
+    textTransform: "uppercase",
   },
   prediction: {
-    fontSize: 24,
+    color: COLORS.deepNavy,
+    fontSize: 25,
+    lineHeight: 31,
     fontWeight: "900",
-    color: "#071A2B",
   },
-  confidence: {
-    marginTop: 8,
-    color: "#168A5B",
-    fontWeight: "800",
+  confidenceBlock: {
+    marginTop: 18,
   },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginVertical: 6,
+  explanation: {
+    color: COLORS.muted,
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 12,
   },
-  rowText: {
-    color: "#1E293B",
-    flex: 1,
-    paddingRight: 10,
-  },
-  rowScore: {
-    color: "#1261A0",
-    fontWeight: "800",
-  },
-  warningBox: {
-    backgroundColor: "#FFF4E6",
-    padding: 14,
-    marginBottom: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: "#E67E22",
-  },
-  warningTitle: {
-    color: "#E67E22",
-    fontWeight: "900",
-    marginBottom: 6,
-  },
-  warningText: {
-    color: "#1E293B",
-    lineHeight: 20,
-  },
-  button: {
-    backgroundColor: "#1261A0",
-    paddingVertical: 16,
-    alignItems: "center",
-    marginBottom: 30,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-  },
-  errorTitle: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#071A2B",
-    marginBottom: 16,
+  buttons: {
+    gap: 12,
+    marginBottom: 12,
   },
 });

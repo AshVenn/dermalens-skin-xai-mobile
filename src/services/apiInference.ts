@@ -1,3 +1,5 @@
+import { fetch as expoFetch } from "expo/fetch";
+import { File } from "expo-file-system";
 import { Platform } from "react-native";
 
 export type TopKPrediction = {
@@ -40,23 +42,8 @@ function getFileNameFromUri(uri: string) {
   return rawName;
 }
 
-function getMimeTypeFromUri(uri: string) {
-  const lower = uri.toLowerCase();
-
-  if (lower.endsWith(".png")) return "image/png";
-  if (lower.endsWith(".webp")) return "image/webp";
-  if (lower.endsWith(".jpg")) return "image/jpeg";
-  if (lower.endsWith(".jpeg")) return "image/jpeg";
-
-  return "image/jpeg";
-}
-
-async function appendImageToFormData(
-  formData: FormData,
-  imageUri: string
-) {
+async function appendImageToFormData(formData: FormData, imageUri: string) {
   const fileName = getFileNameFromUri(imageUri);
-  const mimeType = getMimeTypeFromUri(imageUri);
 
   if (Platform.OS === "web") {
     const imageResponse = await fetch(imageUri);
@@ -66,11 +53,9 @@ async function appendImageToFormData(
     return;
   }
 
-  formData.append("file", {
-    uri: imageUri,
-    name: fileName,
-    type: mimeType,
-  } as any);
+  const imageFile = new File(imageUri);
+
+  formData.append("file", imageFile as unknown as Blob, fileName);
 }
 
 export async function runApiInference(
@@ -80,7 +65,8 @@ export async function runApiInference(
 
   await appendImageToFormData(formData, imageUri);
 
-  const response = await fetch(`${API_BASE_URL}/predict`, {
+  const fetcher = Platform.OS === "web" ? fetch : expoFetch;
+  const response = await fetcher(`${API_BASE_URL}/predict`, {
     method: "POST",
     body: formData,
     headers: {

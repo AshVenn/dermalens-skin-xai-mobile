@@ -14,3 +14,7 @@ export function setLatestPrediction(value: StoredPrediction) {
 export function getLatestPrediction() {
   return latestPrediction;
 }
+
+export function clearLatestPrediction() {
+  latestPrediction = null;
+}

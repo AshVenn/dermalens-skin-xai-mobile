@@ -1,45 +1,41 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { ScrollView, StyleSheet, Text } from "react-native";
+import { router } from "expo-router";
+
+import { AppButton } from "../components/AppButton";
+import { InfoCard } from "../components/InfoCard";
+import { WarningCard } from "../components/WarningCard";
+import { COLORS } from "../constants/dermalens";
 
 export default function ExplanationScreen() {
-  const params = useLocalSearchParams<{
-    predictedClass: string;
-    confidence: string;
-  }>();
-
-  const predictedClass = params.predictedClass;
-  const confidence = Number(params.confidence);
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Explication générale</Text>
+      <Text style={styles.title}>How DermaLens explains an insight</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Classe analysée</Text>
-        <Text style={styles.predictedClass}>{predictedClass}</Text>
-        <Text style={styles.confidence}>
-          Confiance du modèle : {(confidence * 100).toFixed(2)}%
-        </Text>
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Interprétation</Text>
+      <InfoCard>
+        <Text style={styles.sectionTitle}>Visual insight</Text>
         <Text style={styles.text}>
-          Cette section sera plus tard connectée à un module RAG en ligne. Elle
-          affichera des informations générales et pédagogiques sur la classe
-          prédite.
+          DermaLens compares visual patterns in the selected image and presents a
+          possible match with a confidence score. The result is educational
+          support, not medical certainty.
         </Text>
-      </View>
+      </InfoCard>
 
-      <View style={styles.warningBox}>
-        <Text style={styles.warningTitle}>Important</Text>
-        <Text style={styles.warningText}>
-          Cette application ne remplace pas une consultation médicale. Le modèle
-          peut se tromper, surtout lorsque les images sont floues, mal cadrées,
-          ou différentes des données d'entraînement.
+      <InfoCard>
+        <Text style={styles.sectionTitle}>Focused highlight</Text>
+        <Text style={styles.text}>
+          The focused highlight shows the part of the image that influenced the
+          visual insight most. It can help you understand where the app was
+          looking.
         </Text>
-      </View>
+      </InfoCard>
+
+      <AppButton
+        title="Open Skin Assistant"
+        onPress={() => router.push("/assistant" as any)}
+      />
+
+      <WarningCard />
     </ScrollView>
   );
 }
@@ -47,62 +43,27 @@ export default function ExplanationScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F4F7FA",
+    backgroundColor: COLORS.page,
   },
   content: {
     padding: 20,
+    gap: 16,
   },
   title: {
-    fontSize: 26,
+    color: COLORS.deepNavy,
+    fontSize: 28,
+    lineHeight: 35,
     fontWeight: "900",
-    color: "#071A2B",
-    marginBottom: 16,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    padding: 16,
-    marginBottom: 14,
-    borderLeftWidth: 4,
-    borderLeftColor: "#1261A0",
-  },
-  label: {
-    color: "#64748B",
-    fontWeight: "700",
-    marginBottom: 6,
-  },
-  predictedClass: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: "#071A2B",
-  },
-  confidence: {
-    marginTop: 8,
-    color: "#168A5B",
-    fontWeight: "800",
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#071A2B",
-    marginBottom: 8,
+    color: COLORS.deepNavy,
+    fontSize: 17,
+    fontWeight: "900",
+    marginBottom: 10,
   },
   text: {
-    color: "#1E293B",
-    lineHeight: 22,
-  },
-  warningBox: {
-    backgroundColor: "#FFF4E6",
-    padding: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: "#E67E22",
-  },
-  warningTitle: {
-    color: "#E67E22",
-    fontWeight: "900",
-    marginBottom: 6,
-  },
-  warningText: {
-    color: "#1E293B",
-    lineHeight: 22,
+    color: COLORS.textDark,
+    fontSize: 15,
+    lineHeight: 23,
   },
 });

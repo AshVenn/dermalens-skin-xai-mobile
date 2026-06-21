@@ -5,21 +5,24 @@ export default function RootLayout() {
     <Stack
       screenOptions={{
         headerStyle: {
-          backgroundColor: "#071A2B",
+          backgroundColor: "#FFFFFF",
         },
-        headerTintColor: "#FFFFFF",
+        headerTintColor: "#1261A0",
         headerTitleStyle: {
           fontWeight: "700",
         },
+        headerShadowVisible: false,
         contentStyle: {
-          backgroundColor: "#F4F7FA",
+          backgroundColor: "#F4F9FB",
         },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Skin XAI" }} />
-      <Stack.Screen name="image-input" options={{ title: "Analyse d'image" }} />
-      <Stack.Screen name="result" options={{ title: "Résultat" }} />
-      <Stack.Screen name="explanation" options={{ title: "Explication" }} />
+      <Stack.Screen name="index" options={{ title: "DermaLens" }} />
+      <Stack.Screen name="image-input" options={{ title: "Skin Scan" }} />
+      <Stack.Screen name="result" options={{ title: "Result" }} />
+      <Stack.Screen name="assistant" options={{ title: "Skin Assistant" }} />
+      <Stack.Screen name="explanation" options={{ title: "DermaLens" }} />
+      <Stack.Screen name="about" options={{ title: "About" }} />
     </Stack>
   );
 }
